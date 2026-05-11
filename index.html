@@ -5,76 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Moderation Dashboard</title>
     <style>
-        :root {
-            --bg: #1e1e24;
-            --panel: #2b2b36;
-            --text: #ffffff;
-            --accent: #5865F2;
-        }
+        :root { --bg: #1e1e24; --panel: #2b2b36; --text: #ffffff; --accent: #5865F2; }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
+            background-color: var(--bg); color: var(--text); margin: 0;
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
         }
-        /* --- LOGIN SCREEN --- */
-        #login-screen {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            width: 100%;
-        }
-        .login-box {
-            background: var(--panel);
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
-            text-align: center;
-        }
-        input, select, button {
-            padding: 12px;
-            margin-top: 15px;
-            border-radius: 6px;
-            border: none;
-            outline: none;
-            font-size: 16px;
-        }
+        #login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; width: 100%; }
+        .login-box { background: var(--panel); padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.3); text-align: center; }
+        input, select, button { padding: 12px; margin-top: 15px; border-radius: 6px; border: none; outline: none; font-size: 16px; }
         input { background: #1a1a20; color: white; border: 1px solid #444; }
         button { background: var(--accent); color: white; cursor: pointer; font-weight: bold; width: 100%;}
         button:hover { background: #4752C4; }
 
-        /* --- DASHBOARD --- */
         #dashboard { display: none; width: 80%; max-width: 1000px; margin-top: 50px; }
-        .nav {
-            display: flex;
-            justify-content: space-between;
-            background: var(--panel);
-            padding: 20px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            align-items: center;
-        }
+        .nav { display: flex; justify-content: space-between; background: var(--panel); padding: 20px; border-radius: 12px; margin-bottom: 20px; align-items: center; }
         select { background: #1a1a20; color: white; border: 1px solid #444; width: 250px; }
 
-        /* VIEWS */
         .view { display: none; background: var(--panel); padding: 20px; border-radius: 12px; }
         .view.active { display: block; }
-
-        /* Banned Images Grid */
-        .image-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 15px;
-        }
-        .image-grid img { width: 100%; border-radius: 8px; border: 2px solid #444; }
-
-        /* Logs Table */
+        .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+        .image-grid img { width: 100%; border-radius: 8px; border: 2px solid #444; background: #1a1a20; }
+        
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #444; }
         th { background: #1a1a20; }
@@ -82,7 +34,6 @@
 </head>
 <body>
 
-    <!-- LOGIN SCREEN -->
     <div id="login-screen">
         <div class="login-box">
             <h2>🔒 Security Clearance</h2>
@@ -91,88 +42,80 @@
         </div>
     </div>
 
-    <!-- DASHBOARD SCREEN -->
     <div id="dashboard">
         <div class="nav">
-            <h2>Dashboard</h2>
+            <h2>Moderation Dashboard</h2>
             <select id="menuSelect" onchange="switchView()">
                 <option value="images">Banned Images</option>
-                <option value="logs">Moderation Logs</option>
+                <option value="logs">Incident Logs</option>
             </select>
         </div>
 
-        <!-- BANNED IMAGES VIEW -->
         <div id="view-images" class="view active">
-            <h3>Banned Images (Thumbnails)</h3>
+            <h3>Banned Images Directory</h3>
             <div class="image-grid" id="imageGrid">Loading...</div>
         </div>
 
-        <!-- LOGS VIEW -->
         <div id="view-logs" class="view">
             <h3>Incident Logs</h3>
             <table>
-                <thead>
-                    <tr>
-                        <th>Display Name</th>
-                        <th>Time Caught</th>
-                    </tr>
-                </thead>
-                <tbody id="logTableBody">
-                    <!-- Logs go here -->
-                </tbody>
+                <thead><tr><th>Discord Display Name</th><th>Time Caught</th></tr></thead>
+                <tbody id="logTableBody"></tbody>
             </table>
         </div>
     </div>
 
     <script>
-        // --- CONFIGURATION ---
-        const ACCESS_CODE = "607478"; 
-        const API_URL = "http://YOUR_MONKEY_NETWORK_IP_AND_PORT"; // Example: http://123.45.67.89:8080
+        // --- ONLY CHANGE THIS URL BELOW! ---
+        // Replace YOUR_PORT with the actual port number from Monkey Network
+        const API_URL = "http://us.monkey-network.xyz:YOUR_PORT"; 
+        
+        let sessionPin = "";
 
-        // --- LOGIN LOGIC ---
-        function checkCode() {
+        async function checkCode() {
             const input = document.getElementById('passcode').value;
-            if (input === ACCESS_CODE) {
-                document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('dashboard').style.display = 'block';
-                fetchData(); // Load data once logged in
-            } else {
-                alert("Incorrect Access Code.");
+            try {
+                const response = await fetch(`${API_URL}/api/logs?pin=${input}`);
+                if (response.ok) {
+                    sessionPin = input; 
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('dashboard').style.display = 'block';
+                    fetchData(); 
+                } else {
+                    alert("Incorrect Access Code.");
+                }
+            } catch (error) {
+                alert("Cannot connect to Monkey Network. Ensure the bot is online and the URL/Port is correct!");
             }
         }
 
-        // --- MENU NAVIGATION ---
         function switchView() {
             const selection = document.getElementById('menuSelect').value;
             document.getElementById('view-images').classList.remove('active');
             document.getElementById('view-logs').classList.remove('active');
-            
             document.getElementById(`view-${selection}`).classList.add('active');
         }
 
-        // --- FETCH DATA FROM BOT ---
         async function fetchData() {
-            // Fetch Images
             try {
-                const imgRes = await fetch(`${API_URL}/api/banned-images`);
+                const imgRes = await fetch(`${API_URL}/api/banned-images?pin=${sessionPin}`);
                 const images = await imgRes.json();
                 
                 const grid = document.getElementById('imageGrid');
                 grid.innerHTML = "";
-                if(images.length === 0) grid.innerHTML = "<p>No banned images yet.</p>";
+                if(images.length === 0) grid.innerHTML = "<p>No banned images currently in database.</p>";
 
                 images.forEach(img => {
                     const el = document.createElement('img');
-                    el.src = `${API_URL}/images/${img}`;
+                    el.src = `${API_URL}/images/${img}?pin=${sessionPin}`;
                     grid.appendChild(el);
                 });
             } catch (e) {
-                document.getElementById('imageGrid').innerHTML = "<p style='color:red;'>Cannot connect to bot backend.</p>";
+                document.getElementById('imageGrid').innerHTML = "<p style='color:red;'>Failed to load images.</p>";
             }
 
-            // Fetch Logs
             try {
-                const logRes = await fetch(`${API_URL}/api/logs`);
+                const logRes = await fetch(`${API_URL}/api/logs?pin=${sessionPin}`);
                 const logs = await logRes.json();
 
                 const tbody = document.getElementById('logTableBody');
@@ -180,11 +123,10 @@
                 if(logs.length === 0) tbody.innerHTML = "<tr><td colspan='2'>No logs found.</td></tr>";
 
                 logs.forEach(log => {
-                    const row = `<tr><td><b>${log.user}</b></td><td>${log.date}</td></tr>`;
-                    tbody.innerHTML += row;
+                    tbody.innerHTML += `<tr><td><b>${log.user}</b></td><td>${log.date}</td></tr>`;
                 });
             } catch (e) {
-                document.getElementById('logTableBody').innerHTML = "<tr><td colspan='2' style='color:red;'>Cannot connect to bot backend.</td></tr>";
+                document.getElementById('logTableBody').innerHTML = "<tr><td colspan='2' style='color:red;'>Failed to load logs.</td></tr>";
             }
         }
     </script>
